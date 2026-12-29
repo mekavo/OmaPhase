@@ -1,0 +1,60 @@
+# MIT License
+#
+# Copyright (c) 2026 OmaPhase Contributors
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+# associated documentation files (the "Software"), to deal in the Software without restriction, including
+# without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+# following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all copies or substantial
+# portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+# LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+# EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+# IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+# USE OR OTHER DEALINGS IN THE SOFTWARE.
+name: Approval pilot
+run-name: "Dry run · synthetic checks ${{ inputs.result }}"
+on:
+  workflow_dispatch:
+    inputs:
+      result:
+        description: Simulated check outcome
+        required: true
+        type: choice
+        options:
+          - blocked
+          - passed
+
+permissions: {}
+
+jobs:
+  checks:
+    name: Validate synthetic candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Simulate prerequisite checks
+        env:
+          RESULT: ${{ inputs.result }}
+        run: |
+          echo "Dry run only. No app files, uploads, tags or releases." >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$RESULT" != passed ]]; then
+            echo "Simulated failure. Approval must be skipped." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Synthetic candidate passed. Review the dummy deployment." >> "$GITHUB_STEP_SUMMARY"
+
+  decision:
+    name: Confirm dry run only
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    environment: approval-pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Record approval
+        run: echo "Dry run approved. Nothing was published." >> "$GITHUB_STEP_SUMMARY"
